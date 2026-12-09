@@ -1,19 +1,17 @@
-== Sample 8
+== 示例 8
 
-This sample demonstrates the application with a Micrometer observation propagation from the producer to consumer over Apache Kafka broker.
+本示例演示如何通过 Apache Kafka Broker，将 Micrometer 的追踪上下文从生产者传递到消费者。
 
-The configuration mostly rely on the Spring Boot auto-configuration for observability and Spring for Apache Kafka.
-In the `application.properties` we enable observation for the `KafkaTemplate` and `@KafkaListener` to have them both in the same trace id.
-The `KafkaTemplate` is configured for the `observation-topic` as a default topic.
-And the same property is used by `@KafkaListener` for its `topics` property.
-Then we configure consumer for required `group-id` and `offset-reset` as `earliest` to be able to consume the produced a bit earlier than the Kafka listener container start.
+本示例主要依靠 Spring Boot 为可观测性和 Spring for Apache Kafka 提供的自动配置。
+在 `application.properties` 中为 `KafkaTemplate` 和 `@KafkaListener` 启用 Observation，使发送和消费操作可以关联到同一个追踪 ID（trace ID）。
+`KafkaTemplate` 的默认主题是 `observation-topic`，`@KafkaListener` 的 `topics` 参数也引用同一个配置属性。
+消费者配置了所需的 `group-id`，并将 `auto-offset-reset` 设为 `earliest`。当消费组没有已提交的偏移量时，它可以从最早可用的消息开始读取，包括监听容器启动前已经发送的消息。
 
-In the `Sample08Application` we have a simple `@KafkaListener` POJO method to just log a `CosnumerRecord`.
-The `ProducerListener` is there for logging what was produced by the `KafkaTemplate`.
-And `ApplicationRunner` is to emit a data via `KafkaTemplate` when application is ready.
+在 `Sample08Application` 中，标注了 `@KafkaListener` 的普通 Java 方法负责记录收到的 `ConsumerRecord`。
+`ProducerListener` 负责记录 `KafkaTemplate` 发送的消息。
+`ApplicationRunner` 在应用启动时通过 `KafkaTemplate` 发送一条消息。
 
-When we run this application we can see in logs one message from producer and one from consumer and both those messages are correlated with the same trace id.
+运行应用后，日志中会分别出现一条生产者日志和一条消费者日志，两条日志关联到同一个 trace ID。
 
-The `Sample08ApplicationTests` starts an embedded Kafka broker and provides a `TestSpanHandler` bean for trace and span verifications.
-The single test in this class verifies that we have only two mentioned spans: one from the producer and one from the consumer.
-And that both those spans belong to the same trace id.
+`Sample08ApplicationTests` 启动一个嵌入式 Kafka Broker，并提供 `TestSpanHandler` Bean 来验证追踪信息和 Span。
+该测试验证只产生了两个 Span，生产者和消费者各一个，并且两个 Span 共享同一个 trace ID。
