@@ -1,14 +1,14 @@
-== Sample 4
+== 示例 4
 
-This sample demonstrates non-blocking retry (`@RetryableTopic`) with a simple producer and consumer; the producer sends Strings posted to the rest controller.
+本示例通过一个简单的生产者和消费者演示非阻塞重试（`@RetryableTopic`）。生产者将通过 HTTP POST 提交给 REST 控制器的字符串发送到 Kafka。
 
-Strings starting with `fail` are rejected and retried.
+以 `fail` 开头的字符串会触发消费失败，随后进入重试流程。
 
-Run the application and use curl to send some data:
+启动应用后，使用 curl 发送示例数据。
 
 `$ curl -X POST http://localhost:8080/send/fail; curl -X POST http://localhost:8080/send/good`
 
-Console:
+控制台输出如下。
 
 [source, bash]
 ----
@@ -28,4 +28,4 @@ Console:
 2021-05-11 16:18:19.918  INFO 75520 --- [Group-dlt-0-C-1] com.example.Application : DLT Received: fail from topic4-dlt @ xx
 ----
 
-As you can see the "good" record is processed while the failed record is retried by the series of retry topics.
+失败的 `fail` 消息依次通过各个重试主题进行重试。在此期间，主主题上的 `good` 消息可以正常处理。

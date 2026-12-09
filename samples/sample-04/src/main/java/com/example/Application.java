@@ -15,7 +15,7 @@ import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.kafka.annotation.RetryableTopic;
 import org.springframework.kafka.support.KafkaHeaders;
 import org.springframework.messaging.handler.annotation.Header;
-import org.springframework.kafka.annotation.BackOff;
+import org.springframework.retry.annotation.Backoff;
 
 /**
  * Sample shows use of topic-based retry.
@@ -33,7 +33,15 @@ public class Application {
 		SpringApplication.run(Application.class, args);
 	}
 
-	@RetryableTopic(attempts = "5", backOff = @BackOff(delay = 2_000, maxDelay = 10_000, multiplier = 2))
+	/**
+	 * | 参数 | 在示例里的含义 |
+	 * |---|---|
+	 * | delay = 2_000 | 首次失败后，等 2 秒再重试。单位是毫秒。 |
+	 * | multiplier = 2 | 每次重试仍然失败，下一次的等待时间乘以 2。 |
+	 * | maxDelay = 10_000 | 单次等待最多 10 秒。按倍数算到 16 秒时，实际按 10 秒安排。 |
+	 * | attempts = "5" | 最多处理 5 次，包括首次消费，所以最多重试 4 次。这个参数属于 @RetryableTopic。 |
+	 */
+	@RetryableTopic(attempts = "5", backoff = @Backoff(delay = 2_000, maxDelay = 10_000, multiplier = 2))
 	@KafkaListener(id = "fooGroup", topics = "topic4")
 	public void listen(String in, @Header(KafkaHeaders.RECEIVED_TOPIC) String topic,
 			@Header(KafkaHeaders.OFFSET) long offset) {
