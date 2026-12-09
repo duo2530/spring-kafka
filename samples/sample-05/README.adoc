@@ -1,12 +1,12 @@
-== Sample 5
+== 示例 5
 
-This sample demonstrates a global embedded Kafka broker in action.
+本示例演示如何在整个测试计划中共享嵌入式 Kafka Broker。
 
-This kind of broker is enabled via `spring.kafka.global.embedded.enabled = true` JUnit Platform property configured in the Maven Surefire plugin.
-Additional properties for the underlying `GlobalEmbeddedKafkaTestExecutionListener`, and therefore embedded Kafka broker(s), are provided via standard `junit-platform.properties` file or extra configuration parameters for the Maven Surefire plugin.
+本示例通过 Maven Surefire 插件设置 JUnit Platform 属性 `spring.kafka.global.embedded.enabled = true`，启用全局嵌入式 Kafka Broker。
+可以在标准的 `junit-platform.properties` 文件或 Maven Surefire 插件的附加配置参数中，为 `GlobalEmbeddedKafkaTestExecutionListener` 及其管理的嵌入式 Kafka Broker 提供其他属性。
 
-Run only `./mvnw test` command for this sample.
-The Maven will report to the output similar two log messages:
+运行本示例只需执行 `./mvnw test`。
+Maven 会输出类似下面的两条日志。
 
 [source,text]
 ----
@@ -14,12 +14,11 @@ The Maven will report to the output similar two log messages:
 ...
 11:03:48.439 [main] INFO  o.s.k.t.j.GlobalEmbeddedKafkaTestExecutionListener - Stopped global Embedded Kafka.
 ----
-One in the beginning of the test plan - and another in the end before reporting failures.
+第一条出现在测试计划开始时，第二条出现在测试计划结束时、报告测试失败之前。
 
-The application by itself is going to fail because it has a configuration like `spring.kafka.bootstrap-servers=${spring.embedded.kafka.brokers}`.
-This property makes it available only when an `EmbeddedKafkaBroker` is started, which is done by the `GlobalEmbeddedKafkaTestExecutionListener` and only when `spring.kafka.global.embedded.enabled = true`.
-Running unit tests from IDE will lead to similar failure -  the `GlobalEmbeddedKafkaTestExecutionListener` is not enabled by default and there is no an `@EmbeddedKafka` present in these tests.
+直接启动应用会失败，因为配置 `spring.kafka.bootstrap-servers=${spring.embedded.kafka.brokers}` 依赖嵌入式 Broker 启动后提供的地址。
+在本示例中，只有设置 `spring.kafka.global.embedded.enabled = true`，`GlobalEmbeddedKafkaTestExecutionListener` 才会启动 `EmbeddedKafkaBroker`。
+用 IDE 的默认测试运行器直接运行这些测试也会遇到同样的问题。该监听器默认处于禁用状态，测试类也没有使用 `@EmbeddedKafka`。
 
-The `Sample05Application2Tests` demonstrates that global embedded Kafka broker config for {@code auto.create.topics.enable=false} is in an effect.
-See `kafka-broker.properties` added via Maven Surefire plugin.
-See `/test/resources/kafka-broker.properties` and Maven Surefire plugin configuration in the pom.xml.
+`Sample05Application2Tests` 验证全局嵌入式 Kafka Broker 的 `auto.create.topics.enable=false` 配置已生效，即 Broker 禁止自动创建主题。
+Maven Surefire 插件负责加载 `kafka-broker.properties`。具体配置见 `src/test/resources/kafka-broker.properties` 和 `pom.xml` 中的 Maven Surefire 插件配置。
