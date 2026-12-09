@@ -6,6 +6,7 @@
 package com.example;
 
 import org.apache.kafka.clients.admin.NewTopic;
+import org.apache.kafka.common.TopicPartition;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -51,7 +52,9 @@ public class Application {
 	@Bean
 	public CommonErrorHandler errorHandler(KafkaOperations<Object, Object> template) {
 		return new DefaultErrorHandler(
-				new DeadLetterPublishingRecoverer(template), new FixedBackOff(1000L, 2));
+				new DeadLetterPublishingRecoverer(template,
+						(record, exception) -> new TopicPartition("topic1-dlt", record.partition())),
+				new FixedBackOff(1000L, 2));
 	}
 
 	@Bean
