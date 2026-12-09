@@ -1,13 +1,13 @@
-== Sample 9
+== 示例 9
 
-This sample demonstrates the record acknowledgment types of a share consumer, the Spring for Apache Kafka support for link:https://cwiki.apache.org/confluence/display/KAFKA/KIP-932%3A+Queues+for+Kafka[KIP-932 (Queues for Kafka)].
+本示例演示共享消费者的记录确认类型。共享消费者是 Spring for Apache Kafka 对 link:https://cwiki.apache.org/confluence/display/KAFKA/KIP-932%3A+Queues+for+Kafka[KIP-932（Kafka 队列）] 的支持。
 
-A share group is a queue-like alternative to a consumer group.
-Instead of assigning a partition exclusively to one consumer, the broker hands out individual records to the members of the share group and waits to be told the outcome of each one.
-That outcome is the acknowledgment type: `ACCEPT` completes the record, `RELEASE` returns it to the group for another delivery attempt, and `REJECT` archives it so it is never delivered again.
+共享组是一种以队列方式消费消息的机制。
+Broker 按条把记录分给共享组成员，同一个分区的记录可以由不同成员处理。Broker 会等待每条记录的处理结果。
+处理结果由确认类型表示。`ACCEPT` 表示处理完成，`RELEASE` 将记录退回共享组以便再次投递，`REJECT` 将记录归档，该共享组之后不再投递它。
 
-`Spring Boot` starts the `Kafka Broker` container defined in the `compose.yaml` file upon startup.
-The broker needs the share coordinator internal topic to be usable on a single node:
+`Spring Boot` 启动时会运行 `compose.yaml` 中定义的 Kafka Broker 容器。
+为了让共享组协调器的内部主题能在单节点上使用，需要配置以下参数。
 
 ```yaml
 services:
@@ -19,10 +19,10 @@ services:
       KAFKA_SHARE_COORDINATOR_STATE_TOPIC_MIN_ISR: 1
 ```
 
-Spring Boot does not auto-configure share consumers, so `ShareConsumerConfiguration` declares the two beans the sample needs.
-A `DefaultShareConsumerFactory` creates the share consumers, and a `ShareKafkaListenerContainerFactory` is what `@KafkaListener` refers to by name.
-The acknowledgment mode is a property of that factory rather than an attribute of `@KafkaListener`, so a factory is declared per mode.
-This sample uses `ShareAckMode.MANUAL`, where the listener decides the outcome of every record:
+Spring Boot 不会自动配置共享消费者，因此 `ShareConsumerConfiguration` 声明了示例所需的两个 Bean。
+`DefaultShareConsumerFactory` 创建共享消费者，`@KafkaListener` 则按名称引用 `ShareKafkaListenerContainerFactory`。
+确认模式设置在容器工厂上，使用不同模式时需要分别声明工厂。
+本示例使用 `ShareAckMode.MANUAL`，由监听器决定每条记录的处理结果。
 
 ```java
 @Bean
@@ -36,9 +36,9 @@ ShareKafkaListenerContainerFactory<String, String> manualShareKafkaListenerConta
 }
 ```
 
-In `MANUAL` mode every record is delivered with a non-null `ShareAcknowledgment` that the listener must terminate exactly once, so the listener method declares it as a parameter.
-`Sample09ShareListener` picks the acknowledgment type from the record key.
-The `release` branch reads `ConsumerRecord.deliveryCount()` to tell the first delivery from the redelivery that the `RELEASE` caused, and accepts the record the second time around:
+在 `MANUAL` 模式下，每条记录投递时都带有一个非空的 `ShareAcknowledgment`。监听器必须通过它为每条记录提交一次且仅一次处理结果，因此将它声明为方法参数。
+`Sample09ShareListener` 根据记录的 key 选择确认类型。
+`release` 分支读取 `ConsumerRecord.deliveryCount()`，区分首次投递和执行 `RELEASE` 后的重新投递，并在第二次收到记录时确认处理完成。
 
 ```java
 @KafkaListener(topics = "${sample09.topic}", groupId = "${sample09.group}",
@@ -64,14 +64,14 @@ public void process(ConsumerRecord<String, String> record, ShareAcknowledgment a
 }
 ```
 
-Every branch acknowledges, because in `MANUAL` mode the container blocks the next poll until all records from the previous poll have been acknowledged.
+示例中的每个处理分支都会确认记录。在 `MANUAL` 模式下，容器会等上一轮轮询返回的所有记录都得到确认，再开始下一轮轮询。
 
-Share groups do not honour the consumer `auto.offset.reset` property.
-The equivalent is a `share.auto.offset.reset` group configuration applied with an `Admin` client, which is what `ShareGroupInitializer` does.
-Singletons are instantiated before listener containers are started, so declaring it as a bean is enough to have the group configured before the share consumer first subscribes.
+消费者属性 `auto.offset.reset` 对共享组不生效。
+共享组的对应配置是 `share.auto.offset.reset`，由 `ShareGroupInitializer` 通过 `Admin` 客户端设置。
+单例 Bean 会在监听容器启动前实例化，因此将 `ShareGroupInitializer` 声明为 Bean，就可以在共享消费者首次订阅前完成组配置。
 
-The `ApplicationRunner` in `Sample09Application` emits one record per acknowledgment type when the application is ready.
-Running the application produces four log lines, because `order-2` is delivered twice:
+应用就绪时，`Sample09Application` 中的 `ApplicationRunner` 会为每种确认类型各发送一条记录。
+运行应用后会出现四条日志，因为 `order-2` 会投递两次。
 
 [source,text]
 ----
@@ -81,12 +81,12 @@ REJECT - order-3 is malformed [deliveryCount=1] - archiving it
 ACCEPT (redelivered) - order-2 hit a transient failure [deliveryCount=2]
 ----
 
-The share consumer keeps polling after those lines, so stop the application with `Ctrl-C` once they appear; Spring Boot then stops the broker container.
+打印这些日志后，共享消费者仍会继续轮询。此时可以按 `Ctrl-C` 停止应用，Spring Boot 随后会停止 Broker 容器。
 
-`MANUAL` is one of three modes available through `ContainerProperties.ShareAckMode`.
-In `EXPLICIT`, the default, the container sends `ACCEPT` when the listener returns and lets a `ShareConsumerRecordRecoverer` decide the outcome when it throws.
-In `IMPLICIT` the broker accepts every acquired record and no acknowledgment is passed to the listener.
-See the link:https://docs.spring.io/spring-kafka/reference/kafka/kafka-queues.html[Kafka Queues] chapter of the reference documentation for the full comparison.
+`ContainerProperties.ShareAckMode` 提供三种模式，`MANUAL` 是其中一种。
+在默认的 `EXPLICIT` 模式下，监听器正常返回后，容器发送 `ACCEPT`。如果监听器抛出异常，则由 `ShareConsumerRecordRecoverer` 决定处理结果。
+在 `IMPLICIT` 模式下，Broker 会将每条已获取的记录视为已接受，监听器无需接收确认对象。
+三种模式的完整对比见参考文档的 link:https://docs.spring.io/spring-kafka/reference/kafka/kafka-queues.html[Kafka 队列]一章。
 
-The `Sample09ApplicationTests` starts an embedded Kafka broker configured for the share coordinator and asserts that all three acknowledgment types are exercised, including the redelivery that follows the `RELEASE`.
-It needs no Docker, so `./gradlew build` verifies the sample on its own.
+`Sample09ApplicationTests` 会启动一个配置了共享组协调器的嵌入式 Kafka Broker，并验证三种确认类型都得到执行，包括 `RELEASE` 后的重新投递。
+测试无需 Docker，直接运行 `./gradlew build` 即可验证本示例。
