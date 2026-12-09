@@ -1,13 +1,13 @@
-== Sample 3
+== 示例 3
 
-This sample demonstrates the use of transactions, including container-managed transactions on the consumer side.
-The listener receives a batch of messages and sends them to another topic, all within one transaction.
+本示例演示如何使用 Kafka 事务，包括由监听容器管理的消费者端事务。
+监听器接收一批消息，并在同一个事务中将它们发送到另一个主题。
 
-Run the application and use curl to send some data:
+启动应用后，使用 curl 发送示例数据。
 
 `$ curl -X POST http://localhost:8080/send/foos/a,b,c,d,e`
 
-Console:
+看到提交事务的提示后，在应用控制台按回车。控制台输出如下。
 
 [source, bash]
 ----
