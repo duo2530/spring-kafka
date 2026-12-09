@@ -1,12 +1,12 @@
-== Sample 6
+== 示例 6
 
-This sample demonstrates a simple Kafka Streams topology tested with TopologyTestDriver.
+本示例演示如何使用 `TopologyTestDriver` 测试一个简单的 Kafka Streams 拓扑。
 
-The application contains a simple Kafka Streams topology that counts the keys seen so far in a stateful manner.
-The corresponding `TopologyTestDriver` based JUnit test verifies the behavior of the business logic in the Kafka Streams topology.
+应用中的 Kafka Streams 拓扑会维护计数状态，累计每个消息键出现的次数。
+对应的 JUnit 测试使用 `TopologyTestDriver` 验证拓扑中的业务逻辑。
 
 
-Console output describe the topology as shown below:
+控制台会输出如下的拓扑结构。
 
   .   ____          _            __ _ _
  /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
