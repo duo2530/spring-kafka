@@ -9,7 +9,7 @@ spring:
         timeout: 10s
   kafka:
     consumer:
-      bootstrap-servers: localhost:10000
+      bootstrap-servers: 127.0.0.1:19094
       key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
       value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
       properties:

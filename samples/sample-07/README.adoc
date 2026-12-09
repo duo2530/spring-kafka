@@ -1,25 +1,25 @@
-== Sample 7
+== 示例 7
 
-This sample demonstrates the application of the new consumer rebalance protocol in Spring for Apache Kafka.
+本示例演示如何在 Spring for Apache Kafka 中使用新的消费者组再均衡协议。
 
-The new consumer rebalance protocol refers to the Server Side rebalance protocol proposed in link:https://cwiki.apache.org/confluence/display/KAFKA/KIP-848%3A+The+Next+Generation+of+the+Consumer+Rebalance+Protocol[KIP-848].
+该协议由 link:https://cwiki.apache.org/confluence/display/KAFKA/KIP-848%3A+The+Next+Generation+of+the+Consumer+Rebalance+Protocol[KIP-848] 提出，由 Kafka 服务端协调再均衡。
 
-`Spring Boot` starts the `Kafka Broker` container defined in the `compose.yaml` file upon startup.
+`Spring Boot` 启动时会运行 `compose.yaml` 中定义的 Kafka Broker 容器。
 
 ```yaml
-version: '3'
 services:
   broker:
-    image: bitnami/kafka:3.7.0
+    image: apache/kafka:3.7.0
     ...
       # KIP-848
-      KAFKA_CFG_GROUP_COORDINATOR_REBALANCE_PROTOCOLS: "classic,consumer"
-      KAFKA_CFG_TRANSACTION_PARTITION_VERIFICATION_ENABLE: "false"
+      KAFKA_GROUP_COORDINATOR_NEW_ENABLE: "true"
+      KAFKA_GROUP_COORDINATOR_REBALANCE_PROTOCOLS: "classic,consumer"
+      KAFKA_TRANSACTION_PARTITION_VERIFICATION_ENABLE: "false"
 ```
 
-The config of `group.protocol = conumser` should be added to `Consumer` configuration to apply new consumer rebalance protocol.
+在消费者配置中设置 `group.protocol = consumer`，即可使用新的消费者组再均衡协议。
 
-The `group.protocol` can be configured in the `resources/application.yaml` as follows:
+可以按下面的方式在 `resources/application.yaml` 中配置 `group.protocol`。
 
 ```yaml
 spring:
@@ -29,9 +29,9 @@ spring:
         group.protocol: consumer
 ```
 
-Next, the `Consumer` created by `@KafkaListener` will request a subscription to the `test-topic` from the `Broker`.
+接着，由 `@KafkaListener` 创建的消费者会向 Broker 请求订阅 `test-topic`。
 
-The `Broker` will then send the Topic Partition Assign information to the `Consumer`. This means that the `Consumer` rebalancing has finished, and the `Consumer` has started to poll messages.
+Broker 随后会将主题分区的分配结果发给消费者。消费者获得分区后，就可以开始从这些分区轮询消息。
 
 ```java
 @Component
